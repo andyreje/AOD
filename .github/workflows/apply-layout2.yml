@@ -1,0 +1,29 @@
+name: Apply layout patch v2
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apply-layout2.yml'
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch from embedded workflow
+        run: |
+          awk '/<<.PATCH_EOF./{flag=1;next} /^PATCH_EOF$/{flag=0} flag' .github/workflows/apply-layout.yml | sed 's/^          //' > /tmp/layout.patch
+          echo "patch lines: $(wc -l < /tmp/layout.patch)"
+          if git apply --check /tmp/layout.patch 2>/dev/null; then
+            git apply /tmp/layout.patch
+          else
+            echo "Patch already applied or not applicable; skipping."
+          fi
+          git config user.name "WorkBuddy"
+          git config user.email "workbuddy@users.noreply.github.com"
+          git add index.html README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Elastic responsive layout: auto columns 1-4, resize reflow"
+            git push
+          fi
