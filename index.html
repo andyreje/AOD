@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="待机显示" />
-<meta name="description" content="iOS StandBy 风格的待机显示页面：渐变/翻页大时钟、可翻页的小组件（模拟时钟、日历、今日、待办、天气、世界时钟、电池），防烧屏并阻止手机自动熄屏。" />
+<meta name="description" content="iOS StandBy 风格的待机显示页面：渐变/翻页大时钟 + 14 个可自定义小组件（模拟时钟、日历、今日、待办、天气、世界时钟、电池、专注计时、日出日落、月相、便签、每日一句、倒数日、打卡），防烧屏并阻止手机自动熄屏。" />
 <title>待机显示 · StandBy</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -16,14 +16,17 @@
     --accent-hue: 30;
     --hue-hi: 44;
     --hue-lo: 16;
-    --widget-size: clamp(150px, 24vh, 280px);
+    --widget-size: clamp(170px, min(36vh, 42vw), 360px);
   }
   @media (orientation: portrait) {
-    :root { --widget-size: clamp(128px, 40vw, 250px); }
+    :root { --widget-size: clamp(140px, min(46vw, 28vh), 300px); }
   }
   @media (max-height: 560px) {
-    :root { --widget-size: clamp(118px, min(21vw, 40vh), 160px); }
+    :root { --widget-size: clamp(120px, min(22vw, 44vh), 190px); }
   }
+  /* 单栏大卡：每页只放一个小组件 */
+  body[data-layout="one"] { --widget-size: clamp(200px, min(56vh, 78vw), 460px); }
+  @media (max-height: 560px) { body[data-layout="one"] { --widget-size: clamp(160px, min(34vw, 66vh), 300px); } }
   html, body { height: 100%; margin: 0; }
 
   body {
@@ -32,6 +35,7 @@
     --fg-2: rgba(235, 235, 245, .6);
     --fg-3: rgba(235, 235, 245, .34);
     --hairline: rgba(84, 84, 88, .5);
+    --track: rgba(255, 255, 255, .13);
     --accent-l: 68%;
     --accent: hsl(var(--accent-hue) 94% var(--accent-l));
     --on-accent: #1c1004;
@@ -39,11 +43,14 @@
     --pill-fg: #1d1004;
     --clock-grad: linear-gradient(180deg, hsl(var(--hue-hi) 100% 88%) 0%, hsl(var(--accent-hue) 96% 73%) 46%, hsl(var(--hue-lo) 92% 62%) 100%);
     --clock-glow: hsl(var(--accent-hue) 95% 58% / .32);
-    --card-bg: #070709;
-    --card-bd: rgba(255, 255, 255, .14);
-    --card-sh: 0 12px 28px rgba(0, 0, 0, .45);
-    --glow-a: hsl(var(--accent-hue) 95% 58% / .22);
-    --glow-b: rgba(64, 156, 255, .12);
+    --card-bg: #000000;
+    --card-bd: rgba(255, 255, 255, .16);
+    --card-sh: 0 14px 34px rgba(0, 0, 0, .55);
+    --card-blur: none;
+    --moon-lit: #eceae4;
+    --moon-dark: #17171b;
+    --glow-a: hsl(var(--accent-hue) 95% 58% / .2);
+    --glow-b: rgba(64, 156, 255, .1);
     --base-op: .92;
     background: var(--bg);
     color: var(--fg);
@@ -64,6 +71,7 @@
       radial-gradient(64% 54% at 8% 100%, var(--glow-b) 0%, transparent 70%);
     transition: opacity .2s ease;
   }
+  body.no-ambient::before { opacity: 0; }
   /* 定期反色：交换前景/背景并压低整体对比 */
   body.inverted {
     --bg: #cfc8bc;
@@ -71,15 +79,19 @@
     --fg-2: rgba(60, 60, 67, .62);
     --fg-3: rgba(60, 60, 67, .34);
     --hairline: rgba(60, 60, 67, .16);
+    --track: rgba(0, 0, 0, .14);
     --accent-l: 40%;
     --on-accent: #ffffff;
     --pill-bg: linear-gradient(180deg, hsl(var(--hue-hi) 75% 54%), hsl(var(--hue-lo) 78% 40%));
     --pill-fg: #ffffff;
     --clock-grad: linear-gradient(180deg, hsl(var(--hue-hi) 70% 50%) 0%, hsl(var(--accent-hue) 78% 40%) 50%, hsl(var(--hue-lo) 76% 32%) 100%);
     --clock-glow: transparent;
-    --card-bg: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .3));
-    --card-bd: rgba(0, 0, 0, .06);
+    --card-bg: rgba(255, 255, 255, .55);
+    --card-bd: rgba(0, 0, 0, .08);
     --card-sh: 0 12px 28px rgba(0, 0, 0, .1);
+    --card-blur: none;
+    --moon-lit: #3a3833;
+    --moon-dark: #bdb7ab;
     --glow-a: hsl(var(--accent-hue) 90% 55% / .16);
     --glow-b: transparent;
   }
@@ -91,6 +103,7 @@
     --fg-2: rgba(255, 172, 166, .62);
     --fg-3: rgba(255, 172, 166, .34);
     --hairline: rgba(150, 40, 34, .45);
+    --track: rgba(255, 90, 80, .2);
     --accent-hue: 2;
     --hue-hi: 8;
     --hue-lo: 356;
@@ -105,7 +118,9 @@
     --glow-b: transparent;
     --card-bg: #070202;
     --card-bd: rgba(255, 90, 80, .22);
-    --card-sh: 0 12px 28px rgba(0, 0, 0, .5);
+    --card-sh: 0 14px 34px rgba(0, 0, 0, .5);
+    --moon-lit: #ff8f86;
+    --moon-dark: #2a0906;
   }
   body.night.inverted {
     --bg: #2a0906;
@@ -118,13 +133,13 @@
     --glow-a: hsl(0 100% 50% / .38);
   }
   body.night::before { opacity: .8; }
-  body.night .widget { --wa: #ff6256 !important; }
+  body.night .widget { --wa: #ff6256 !important; --wb: #ff9a8f !important; }
   body.night .tile {
     color: #ffd2ce;
     background: linear-gradient(180deg, #2b0f0d 0%, #1b0807 49.5%, #110404 50%, #1d0a09 100%);
   }
   button { font: inherit; color: inherit; }
-  input, select { user-select: text; -webkit-user-select: text; }
+  input, select, textarea { user-select: text; -webkit-user-select: text; }
 
   /* ---------- 舞台（漂移 / 呼吸 / 色相漂移） ---------- */
   #stage {
@@ -192,7 +207,7 @@
   }
   .clock-row { display: flex; align-items: flex-end; justify-content: center; gap: clamp(6px, 1vw, 14px); }
   .clock {
-    font-size: clamp(68px, min(27vw, 30vh), 232px);
+    font-size: clamp(64px, min(24vw, 27vh), 220px);
     line-height: .84; font-weight: 300; letter-spacing: -.035em;
     font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
     padding: 0 .02em .04em;
@@ -205,6 +220,8 @@
     background: none; color: var(--fg); -webkit-text-fill-color: var(--fg);
     filter: drop-shadow(0 8px 22px rgba(0, 0, 0, .4));
   }
+  body[data-weight="regular"] .clock { font-weight: 500; letter-spacing: -.03em; }
+  body[data-weight="bold"] .clock { font-weight: 700; letter-spacing: -.04em; }
   @media (orientation: portrait) {
     .clock { font-size: clamp(72px, 30vw, 168px); }
   }
@@ -234,7 +251,7 @@
   .flip-colon i { display: block; width: .11em; height: .11em; border-radius: 50%; background: var(--accent); }
 
   /* ---------- 小组件翻页区 ---------- */
-  .deck { flex: none; width: 100%; max-width: 820px; display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1vh, 9px); }
+  .deck { flex: none; width: 100%; max-width: 860px; display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1vh, 9px); }
   .deck.empty { display: none; }
   .pager {
     width: 100%; display: flex; overflow-x: auto; overflow-y: hidden;
@@ -248,7 +265,7 @@
     gap: clamp(10px, 2vw, 26px); padding: 1px 0;
   }
   .dots { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 14px; }
-  .pg-dot { position: relative; width: 22px; height: 14px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+  .pg-dot { position: relative; width: 20px; height: 14px; padding: 0; border: 0; background: transparent; cursor: pointer; }
   .pg-dot::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px;
     margin: -3px 0 0 -3px; border-radius: 50%; background: var(--fg-3);
@@ -262,30 +279,39 @@
     position: relative; flex: none;
     width: var(--widget-size); aspect-ratio: 1 / 1;
     display: flex; flex-direction: column; gap: 6px;
-    padding: 12px; border-radius: 24px;
+    padding: 13px; border-radius: 26px;
     overflow: hidden;
     background: var(--card-bg);
     border: 1.5px solid var(--card-bd);
-    box-shadow: var(--card-sh), inset 0 1px 0 rgba(255, 255, 255, .07);
+    box-shadow: var(--card-sh), inset 0 1px 0 rgba(255, 255, 255, .06);
+    -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
   }
+  body[data-card="graphite"] { --card-bg: #1c1c1f; --card-bd: rgba(255, 255, 255, .08); }
+  body[data-card="glass"] { --card-bg: rgba(255, 255, 255, .07); --card-bd: rgba(255, 255, 255, .2); --card-blur: blur(22px) saturate(150%); }
+  body.inverted[data-card="graphite"] { --card-bg: rgba(255, 255, 255, .7); }
+  body.night[data-card="graphite"] { --card-bg: #150505; }
+  body.night[data-card="glass"] { --card-bg: rgba(255, 60, 50, .08); }
+
   .w-head {
     flex: none; display: flex; align-items: center; justify-content: space-between; gap: 2cqw;
-    font-size: clamp(9.5px, 6.6cqw, 15.5px); line-height: 1.1; min-height: 1.2em;
+    font-size: clamp(9.5px, 6.6cqw, 22px); line-height: 1.1; min-height: 1.2em;
   }
   .w-label { display: inline-flex; align-items: center; gap: .32em; font-weight: 700; letter-spacing: .01em; color: var(--wa, var(--accent)); white-space: nowrap; }
   .w-label svg { width: 1.15em; height: 1.15em; flex: none; }
   .w-meta { font-size: .9em; font-weight: 600; color: var(--fg); opacity: .88; white-space: nowrap; }
-  .w-foot { flex: none; font-size: clamp(8.5px, 5.6cqw, 13px); font-weight: 500; color: var(--fg-2); letter-spacing: .01em; white-space: nowrap; text-align: center; }
+  .w-foot { flex: none; font-size: clamp(8.5px, 5.6cqw, 18px); font-weight: 500; color: var(--fg-2); letter-spacing: .01em; white-space: nowrap; text-align: center; overflow: hidden; text-overflow: ellipsis; }
 
   /* 日历 */
-  .cal-month { flex: none; font-size: clamp(16px, 12.5cqw, 30px); font-weight: 800; line-height: 1; letter-spacing: .01em; color: var(--wa, var(--accent)); }
-  .cal-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; align-content: start; row-gap: 1px; margin-top: .4cqw; }
-  .cal-week { height: clamp(10px, 7.2cqw, 16px); line-height: clamp(10px, 7.2cqw, 16px); font-size: clamp(7px, 4.8cqw, 10.5px); font-weight: 700; color: var(--fg-3); }
-  .cal-day { height: clamp(11px, 8.8cqw, 20px); line-height: clamp(11px, 8.8cqw, 20px); font-size: clamp(8.5px, 6.2cqw, 13.5px); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fg); }
+  .cal-top { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw; }
+  .cal-month { font-size: clamp(15px, 11.5cqw, 46px); font-weight: 800; line-height: 1; letter-spacing: .02em; color: var(--wa, var(--accent)); white-space: nowrap; }
+  .cal-year { font-size: clamp(8.5px, 5.6cqw, 18px); font-weight: 600; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+  .cal-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; align-content: space-between; row-gap: 1px; margin-top: .6cqw; }
+  .cal-week { height: clamp(10px, 7.4cqw, 28px); line-height: clamp(10px, 7.4cqw, 28px); font-size: clamp(7px, 4.8cqw, 16px); font-weight: 700; color: var(--fg-3); }
+  .cal-day { height: clamp(11px, 9.2cqw, 34px); line-height: clamp(11px, 9.2cqw, 34px); font-size: clamp(8.5px, 6.2cqw, 21px); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fg); }
   .cal-day.blank { opacity: 0; }
   .cal-day.today {
-    width: clamp(11px, 8.8cqw, 20px); height: clamp(11px, 8.8cqw, 20px); line-height: clamp(11px, 8.8cqw, 20px);
-    margin: 0 auto; border-radius: 50%; background: var(--wa, var(--accent)); color: var(--on-accent);
+    width: clamp(11px, 9.2cqw, 34px); height: clamp(11px, 9.2cqw, 34px); line-height: clamp(11px, 9.2cqw, 34px);
+    margin: 0 auto; border-radius: 50%; background: var(--wa, var(--accent)); color: #fff;
     font-weight: 800; opacity: 1;
   }
 
@@ -295,29 +321,29 @@
   .todo-item { display: flex; align-items: center; gap: clamp(5px, 4.4cqw, 10px); padding: clamp(2.5px, 2cqw, 6px) 0; }
   .todo-item + .todo-item { border-top: 1px solid var(--hairline); }
   .todo-check {
-    position: relative; flex: none; width: clamp(12px, 8.6cqw, 19px); height: clamp(12px, 8.6cqw, 19px);
+    position: relative; flex: none; width: clamp(12px, 8.6cqw, 28px); height: clamp(12px, 8.6cqw, 28px);
     padding: 0; display: grid; place-items: center;
     border-radius: 50%; border: 1.9px solid var(--wa, var(--accent)); background: none; cursor: pointer;
     transition: background .2s, border-color .2s;
   }
   .todo-check::before { content: ""; position: absolute; inset: -8px; }
-  .todo-check svg { width: 72%; height: 72%; color: var(--on-accent); opacity: 0; transition: opacity .15s; }
+  .todo-check svg { width: 72%; height: 72%; color: #000; opacity: 0; transition: opacity .15s; }
   .todo-item.done .todo-check { background: var(--wa, var(--accent)); border-color: var(--wa, var(--accent)); }
   .todo-item.done .todo-check svg { opacity: 1; }
-  .todo-text { flex: 1; font-size: clamp(9.5px, 6.4cqw, 14.5px); line-height: 1.3; color: var(--fg); word-break: break-word; }
+  .todo-text { flex: 1; font-size: clamp(9.5px, 6.4cqw, 22px); line-height: 1.3; color: var(--fg); word-break: break-word; }
   .todo-item.done .todo-text { color: var(--fg-2); text-decoration: line-through; text-decoration-color: var(--fg-3); }
   .todo-del {
     flex: none; padding: 2px 3px; background: none; border: 0; cursor: pointer;
-    color: var(--fg-2); font-size: clamp(11px, 7cqw, 16px); line-height: 1; opacity: .45; transition: opacity .2s;
+    color: var(--fg-2); font-size: clamp(11px, 7cqw, 24px); line-height: 1; opacity: .45; transition: opacity .2s;
   }
   .todo-del:hover { opacity: 1; }
-  .todo-empty { padding: 2px 0; font-size: clamp(8.5px, 5.8cqw, 13px); color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .todo-empty { padding: 2px 0; font-size: clamp(8.5px, 5.8cqw, 18px); color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .todo-form { flex: none; margin-top: auto; }
   .todo-form input {
     width: 100%; padding: clamp(3px, 2.1cqw, 7px) clamp(6px, 3.4cqw, 11px);
     border: 1px solid rgba(255, 255, 255, .1); border-radius: 999px; outline: none;
     background: rgba(255, 255, 255, .07); color: var(--fg); font: inherit;
-    font-size: clamp(9px, 5.6cqw, 12.5px); line-height: 1.2;
+    font-size: clamp(9px, 5.6cqw, 18px); line-height: 1.2;
     caret-color: var(--wa, var(--accent)); transition: box-shadow .2s, background .2s, border-color .2s;
   }
   .todo-form input::placeholder { color: var(--fg-2); opacity: .75; }
@@ -325,52 +351,133 @@
 
   /* 天气 */
   .w-weather-main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 3cqw; padding: 0 .5cqw; }
-  .w-temp { font-size: clamp(28px, 25cqw, 66px); font-weight: 700; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--fg); }
+  .w-temp { font-size: clamp(28px, 25cqw, 100px); font-weight: 700; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--fg); }
   .w-wicon { display: inline-flex; color: var(--wa, var(--accent)); }
-  .w-wicon svg { width: clamp(26px, 22cqw, 58px); height: clamp(26px, 22cqw, 58px); }
-  .w-weather-sub { flex: none; font-size: clamp(9px, 6cqw, 13.5px); font-weight: 600; color: var(--fg); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .w-wicon svg { width: clamp(26px, 22cqw, 84px); height: clamp(26px, 22cqw, 84px); }
+  .w-weather-sub { flex: none; font-size: clamp(9px, 6cqw, 19px); font-weight: 600; color: var(--fg); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* 世界时钟 */
   .world-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
   .world-row { display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw; padding: clamp(2px, 1.5cqw, 5px) 0; }
   .world-row + .world-row { border-top: 1px solid var(--hairline); }
-  .world-name { display: inline-flex; align-items: baseline; gap: .4em; font-size: clamp(9px, 5.8cqw, 13px); font-weight: 600; color: var(--fg); white-space: nowrap; }
+  .world-name { display: inline-flex; align-items: baseline; gap: .4em; font-size: clamp(9px, 5.8cqw, 18px); font-weight: 600; color: var(--fg); white-space: nowrap; }
   .world-name em { font-style: normal; font-size: .8em; color: var(--wa, var(--accent)); opacity: .9; }
-  .world-time { font-size: clamp(13px, 9.4cqw, 22px); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--fg); }
+  .world-time { font-size: clamp(13px, 9.4cqw, 32px); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--fg); }
 
-  /* 圆环类小组件（电池 / 今日） */
+  /* 圆环类小组件（电池 / 今日 / 专注 / 打卡） */
   .w-ring { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
-  .ring-svg { width: clamp(46px, 60cqw, 150px); height: clamp(46px, 60cqw, 150px); transform: rotate(-90deg); overflow: visible; }
-  .ring-bg { fill: none; stroke: rgba(255, 255, 255, .13); stroke-width: 10; }
+  .ring-svg { width: clamp(46px, 60cqw, 220px); height: clamp(46px, 60cqw, 220px); transform: rotate(-90deg); overflow: visible; }
+  .ring-bg { fill: none; stroke: var(--track); stroke-width: 10; }
   .ring-fg { fill: none; stroke: var(--wa, var(--accent)); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .7s cubic-bezier(.3, .8, .3, 1); }
+  .ring-mark { fill: var(--wb, var(--wa, var(--accent))); }
   .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; pointer-events: none; }
-  .ring-num { font-size: clamp(16px, 15cqw, 36px); font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--fg); }
-  .ring-sub { font-size: clamp(8px, 5cqw, 11.5px); font-weight: 600; color: var(--fg-2); letter-spacing: .03em; }
+  .ring-num { font-size: clamp(16px, 15cqw, 52px); font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--fg); }
+  .ring-sub { font-size: clamp(8px, 5cqw, 16px); font-weight: 600; color: var(--fg-2); letter-spacing: .03em; }
+  .ring-ico { display: inline-flex; width: clamp(16px, 17cqw, 62px); height: clamp(16px, 17cqw, 62px); color: var(--wb, var(--wa, var(--accent))); }
+  .ring-ico svg { width: 100%; height: 100%; }
 
-  /* 模拟时钟 */
+  /* 模拟时钟（Apple 表盘风格：外圈刻度 + 1–12 数字） */
   .w-analog { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
-  .clock-svg { width: clamp(64px, 84cqw, 200px); height: clamp(64px, 84cqw, 200px); overflow: visible; }
-  .tk-major { stroke: rgba(255, 255, 255, .95); stroke-width: 3.4; stroke-linecap: round; }
-  .tk-minor { stroke: rgba(255, 255, 255, .42); stroke-width: 1.8; stroke-linecap: round; }
+  .clock-svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; overflow: visible; }
+  .tk-major { stroke: var(--fg); stroke-width: 3.2; stroke-linecap: round; }
+  .tk-minor { stroke: var(--fg-3); stroke-width: 1.5; stroke-linecap: round; }
+  .dial-num { fill: var(--fg); font-size: 21px; font-weight: 600; text-anchor: middle; }
   .hand { stroke-linecap: round; }
-  .hand.hour { stroke: #ffffff; stroke-width: 6.5; }
-  .hand.min { stroke: #ffffff; stroke-width: 4.5; }
-  .hand.sec { stroke: #ff9f0a; stroke-width: 2.2; }
-  .pin { fill: #ffffff; }
-  .pin-dot { fill: #ff9f0a; }
-  .dial-city { fill: var(--wa, var(--accent)); font-size: 21px; font-weight: 700; letter-spacing: .06em; }
+  .hand.hour { stroke: var(--fg); stroke-width: 6; }
+  .hand.min { stroke: var(--fg); stroke-width: 4.4; }
+  .hand.sec { stroke: #ff9f0a; stroke-width: 2; }
   body.night .hand.sec { stroke: #ff5a4f; }
+  .pin { fill: var(--fg); }
+  .pin-dot { fill: #ff9f0a; }
   body.night .pin-dot { fill: #ff5a4f; }
+  .dial-city { fill: var(--fg-2); font-size: 14px; font-weight: 700; letter-spacing: .1em; }
+  .dial-hm { fill: var(--fg-2); font-size: 13px; font-weight: 600; letter-spacing: .04em; }
 
   /* 今日（多彩进度） */
   .td-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1cqw; }
   .td-row { --c: #bf5af2; display: flex; flex-direction: column; gap: 1.2cqw; }
   .td-top { display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw; }
-  .td-name { font-size: clamp(8.5px, 5.6cqw, 12.5px); font-weight: 600; color: var(--fg-2); white-space: nowrap; }
-  .td-val { font-size: clamp(12px, 8.4cqw, 19px); font-weight: 700; line-height: 1; color: var(--c); font-variant-numeric: tabular-nums; }
-  .td-bar { height: clamp(3px, 2cqw, 5px); border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+  .td-name { font-size: clamp(8.5px, 5.6cqw, 18px); font-weight: 600; color: var(--fg-2); white-space: nowrap; }
+  .td-val { font-size: clamp(12px, 8.4cqw, 28px); font-weight: 700; line-height: 1; color: var(--c); font-variant-numeric: tabular-nums; }
+  .td-bar { height: clamp(3px, 2cqw, 8px); border-radius: 99px; background: var(--track); overflow: hidden; }
   .td-bar i { display: block; height: 100%; border-radius: 99px; background: var(--c); transition: width .6s ease; }
   body.night .td-row { --c: #ff6256 !important; }
+
+  /* 专注计时（粗圆环 + 大数字 + 胶囊按钮） */
+  .w-focus { padding: 15px; }
+  .fx { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2.4cqw; }
+  .fx-ring { position: relative; flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; cursor: pointer; }
+  .w-focus .ring-svg { width: clamp(54px, 78cqw, 290px); height: clamp(54px, 78cqw, 290px); }
+  .w-focus .ring-bg { stroke: rgba(10, 132, 255, .22); stroke: color-mix(in srgb, var(--wa) 22%, transparent); stroke-width: 12; }
+  .w-focus .ring-fg { stroke-width: 12; }
+  .fx-time { font-size: clamp(17px, 16.5cqw, 62px); font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--fg); }
+  .fx-btn {
+    flex: none; display: inline-flex; align-items: center; gap: .5em;
+    padding: .55em 1.15em; border: 0; border-radius: 999px;
+    background: rgba(10, 132, 255, .3); background: color-mix(in srgb, var(--wa) 30%, transparent); color: var(--fg);
+    font-size: clamp(8.5px, 5.4cqw, 18px); font-weight: 700; letter-spacing: .08em; cursor: pointer;
+    transition: background .2s, transform .15s;
+  }
+  .fx-btn:hover { background: rgba(10, 132, 255, .45); background: color-mix(in srgb, var(--wa) 45%, transparent); }
+  .fx-btn:active { transform: scale(.95); }
+  .fx-btn svg { width: .9em; height: .9em; fill: currentColor; }
+  .w-focus.running .fx-btn { background: var(--wa); color: #fff; }
+  body.night .w-focus.running .fx-btn { color: #1d0300; }
+
+  /* 日出日落 */
+  .sun-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 2cqw; }
+  .sun-title { display: flex; flex-direction: column; gap: .25em; font-size: clamp(11px, 8.4cqw, 30px); font-weight: 600; line-height: 1.1; color: var(--fg); white-space: nowrap; }
+  .sun-title em { font-style: normal; font-size: .78em; font-weight: 500; color: var(--fg); opacity: .82; }
+  .sun-moon { flex: none; width: clamp(20px, 23cqw, 84px); height: clamp(20px, 23cqw, 84px); }
+  .sun-moon .moon-svg { width: 100%; height: 100%; }
+  .sun-arc { flex: 1; min-height: 0; display: flex; align-items: flex-end; }
+  .sun-arc svg { width: 100%; height: 100%; overflow: visible; }
+  .arc-base { fill: none; stroke: var(--track); stroke-width: 4; stroke-linecap: round; }
+  .arc-prog { fill: none; stroke: url(#aodSunGrad); stroke-width: 4; stroke-linecap: round; }
+  .sun-dot { fill: var(--wb, #ffd60a); }
+  .sun-dot.off { opacity: .45; }
+  .sun-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 2cqw; font-size: clamp(8px, 5.2cqw, 18px); font-weight: 500; color: var(--fg-2); white-space: nowrap; }
+  .sun-foot b { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+  /* 月相 */
+  .moon-wrap { flex: 1; min-height: 0; display: grid; place-items: center; }
+  .moon-svg { width: clamp(48px, 62cqw, 220px); height: clamp(48px, 62cqw, 220px); filter: drop-shadow(0 0 10px rgba(255, 255, 255, .12)); overflow: visible; }
+  .moon-dark { fill: var(--moon-dark); }
+  .moon-lit { fill: var(--moon-lit); }
+  .moon-crater { fill: rgba(0, 0, 0, .13); }
+  .moon-info { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw; }
+  .moon-name { font-size: clamp(11px, 8cqw, 28px); font-weight: 700; color: var(--fg); white-space: nowrap; }
+  .moon-pct { font-size: clamp(9px, 6cqw, 20px); font-weight: 600; color: var(--wa, var(--accent)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* 便签 */
+  .note-area {
+    flex: 1; min-height: 0; width: 100%; margin: 0; padding: 0; border: 0; outline: none; resize: none;
+    background: transparent; color: var(--fg); font: inherit;
+    font-size: clamp(9.5px, 6.3cqw, 21px); line-height: 1.45; font-weight: 500;
+    caret-color: var(--wa, var(--accent)); scrollbar-width: none;
+  }
+  .note-area::-webkit-scrollbar { display: none; }
+  .note-area::placeholder { color: var(--fg-3); }
+
+  /* 每日一句 */
+  .qt { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.4cqw; cursor: pointer; }
+  .qt-mark { font-size: clamp(16px, 15cqw, 54px); line-height: .6; font-weight: 800; color: var(--wa, var(--accent)); }
+  .qt-text { margin: 0; font-size: clamp(10.5px, 7.6cqw, 27px); line-height: 1.34; font-weight: 600; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .qt-by { font-size: clamp(8px, 5.2cqw, 17px); font-weight: 500; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* 倒数日 */
+  .cd-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6cqw; }
+  .cd-num { font-size: clamp(28px, 30cqw, 110px); font-weight: 700; line-height: .95; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--fg); }
+  .cd-unit { font-size: clamp(9.5px, 6.4cqw, 22px); font-weight: 600; color: var(--fg-2); letter-spacing: .04em; }
+  .cd-bar { flex: none; height: clamp(3px, 2cqw, 8px); border-radius: 99px; background: var(--track); overflow: hidden; }
+  .cd-bar i { display: block; height: 100%; border-radius: 99px; background: var(--wa, var(--accent)); transition: width .6s ease; }
+
+  /* 打卡 */
+  .w-habit { cursor: pointer; }
+  .habit-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 2cqw; font-size: clamp(8.5px, 5.6cqw, 19px); font-weight: 600; white-space: nowrap; }
+  .habit-name { color: var(--fg); overflow: hidden; text-overflow: ellipsis; }
+  .habit-count { color: var(--wa, var(--accent)); font-variant-numeric: tabular-nums; }
+  .habit-tip { flex: none; font-size: clamp(7.5px, 4.8cqw, 15px); font-weight: 500; color: var(--fg-3); text-align: center; white-space: nowrap; }
 
   /* 矮屏（手机横屏等）压缩 */
   @media (max-height: 560px) {
@@ -388,7 +495,7 @@
     .clock-side { padding-bottom: 5px; }
     .sec { font-size: 13px; }
     .deck { gap: 4px; }
-    .widget { padding: 9px; border-radius: 18px; gap: 4px; }
+    .widget { padding: 10px; border-radius: 20px; gap: 4px; }
     .dots { min-height: 12px; }
   }
 
@@ -437,10 +544,11 @@
   .block { padding: 11px 0; }
   .block-divider { border-top: 1px solid rgba(84, 84, 88, .45); }
   .block-title { margin-bottom: 9px; font-size: 15px; line-height: 1.25; color: #fff; }
+  .block-title em { font-style: normal; font-size: 12px; color: rgba(235, 235, 245, .46); margin-left: 6px; }
   .seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(118, 118, 128, .24); }
   .seg-btn {
-    flex: 1; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent;
-    color: #fff; font-size: 13px; font-weight: 500; cursor: pointer;
+    flex: 1; padding: 7px 6px; border: 0; border-radius: 7px; background: transparent;
+    color: #fff; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
     transition: background .18s, box-shadow .18s;
   }
   .seg-btn.active { background: #636366; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
@@ -455,6 +563,17 @@
     border: 0; border-radius: 8px; background: rgba(118, 118, 128, .3);
     color: #fff; font: inherit; font-size: 14px; cursor: pointer;
   }
+  .field {
+    width: 100%; padding: 8px 10px; border: 1px solid rgba(84, 84, 88, .5); border-radius: 9px; outline: none;
+    background: rgba(118, 118, 128, .2); color: #fff; font: inherit; font-size: 14px; line-height: 1.4;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field::placeholder { color: rgba(235, 235, 245, .35); }
+  .field:focus { border-color: #0a84ff; box-shadow: 0 0 0 2px rgba(10, 132, 255, .25); }
+  textarea.field { resize: vertical; min-height: 76px; }
+  .field-row { display: flex; gap: 8px; align-items: center; }
+  .field-row .field { flex: 1; min-width: 0; }
+  .field-num { width: 78px; flex: none; text-align: center; }
   .wrow { cursor: default; }
   .wrow-ctl { display: inline-flex; align-items: center; gap: 8px; flex: none; }
   .ord {
@@ -479,6 +598,7 @@
     cursor: pointer; transition: background .2s;
   }
   .btn:hover { background: rgba(118, 118, 128, .36); }
+  .btn.ghost { margin-top: 10px; font-size: 14px; color: rgba(235, 235, 245, .75); }
   .hint { margin: 10px 4px 0; font-size: 12px; line-height: 1.65; color: rgba(235, 235, 245, .42); }
 
   /* ---------- 启动遮罩 ---------- */
@@ -575,10 +695,6 @@
             <span class="row-label">定期反色<em>每 5 分钟整体反相 1.2 秒，刷掉残影</em></span>
             <input class="sw" type="checkbox" data-set="invert" />
           </label>
-          <label class="row">
-            <span class="row-label">自动翻页<em>每 20 秒切换一页小组件</em></span>
-            <input class="sw" type="checkbox" data-set="autoPage" />
-          </label>
         </div>
       </section>
 
@@ -591,6 +707,14 @@
               <button class="seg-btn" type="button" role="tab" data-style="gradient">渐变</button>
               <button class="seg-btn" type="button" role="tab" data-style="flip">翻页</button>
               <button class="seg-btn" type="button" role="tab" data-style="solid">纯白</button>
+            </div>
+          </div>
+          <div class="block block-divider">
+            <div class="block-title">字重</div>
+            <div class="seg" role="tablist" aria-label="时钟字重">
+              <button class="seg-btn" type="button" role="tab" data-weight="thin">细</button>
+              <button class="seg-btn" type="button" role="tab" data-weight="regular">常规</button>
+              <button class="seg-btn" type="button" role="tab" data-weight="bold">粗</button>
             </div>
           </div>
           <label class="row">
@@ -611,6 +735,29 @@
       <section class="section">
         <p class="group-title">小组件</p>
         <div class="group">
+          <div class="block">
+            <div class="block-title">布局</div>
+            <div class="seg" role="tablist" aria-label="小组件布局">
+              <button class="seg-btn" type="button" role="tab" data-layout="two">双栏</button>
+              <button class="seg-btn" type="button" role="tab" data-layout="one">单栏大卡</button>
+            </div>
+          </div>
+          <div class="block block-divider">
+            <div class="block-title">自动翻页</div>
+            <div class="seg" role="tablist" aria-label="自动翻页间隔">
+              <button class="seg-btn" type="button" role="tab" data-page="0">关</button>
+              <button class="seg-btn" type="button" role="tab" data-page="10">10 秒</button>
+              <button class="seg-btn" type="button" role="tab" data-page="20">20 秒</button>
+              <button class="seg-btn" type="button" role="tab" data-page="60">60 秒</button>
+            </div>
+          </div>
+          <div class="block block-divider">
+            <div class="block-title">日历语言</div>
+            <div class="seg" role="tablist" aria-label="日历语言">
+              <button class="seg-btn" type="button" role="tab" data-cal="en">English</button>
+              <button class="seg-btn" type="button" role="tab" data-cal="zh">中文</button>
+            </div>
+          </div>
           <div class="row select-row">
             <span class="row-label">天气城市</span>
             <span class="select-wrap"><select id="citySelect" class="select" aria-label="天气城市"></select></span>
@@ -620,9 +767,54 @@
       </section>
 
       <section class="section">
+        <p class="group-title">小组件内容</p>
+        <div class="group">
+          <div class="block">
+            <div class="block-title">专注时长</div>
+            <div class="seg" role="tablist" aria-label="专注时长">
+              <button class="seg-btn" type="button" role="tab" data-focus="15">15 分</button>
+              <button class="seg-btn" type="button" role="tab" data-focus="25">25 分</button>
+              <button class="seg-btn" type="button" role="tab" data-focus="45">45 分</button>
+              <button class="seg-btn" type="button" role="tab" data-focus="60">60 分</button>
+            </div>
+          </div>
+          <div class="block block-divider">
+            <div class="block-title">倒数日<em>名称与目标日期</em></div>
+            <div class="field-row">
+              <input id="cdLabel" class="field" type="text" maxlength="16" placeholder="例如：春节" />
+              <input id="cdDate" class="field" type="date" />
+            </div>
+          </div>
+          <div class="block block-divider">
+            <div class="block-title">打卡<em>点按小组件 +1，跨天自动清零</em></div>
+            <div class="field-row">
+              <input id="hbName" class="field" type="text" maxlength="12" placeholder="例如：喝水" />
+              <input id="hbGoal" class="field field-num" type="number" min="1" max="99" step="1" />
+            </div>
+          </div>
+          <div class="block block-divider">
+            <div class="block-title">每日一句<em>留空则使用内置句子，点按卡片可切换</em></div>
+            <textarea id="qtText" class="field" maxlength="120" placeholder="写一句只属于你的话…"></textarea>
+          </div>
+          <div class="block block-divider">
+            <div class="block-title">便签<em>直接在小卡片里输入也可以</em></div>
+            <textarea id="noteText" class="field" maxlength="400" placeholder="Wi-Fi、密码、电话、睡前清单…"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
         <p class="group-title">外观</p>
         <div class="group">
           <div class="block">
+            <div class="block-title">卡片样式</div>
+            <div class="seg" role="tablist" aria-label="卡片样式">
+              <button class="seg-btn" type="button" role="tab" data-card="black">纯黑</button>
+              <button class="seg-btn" type="button" role="tab" data-card="graphite">石墨</button>
+              <button class="seg-btn" type="button" role="tab" data-card="glass">玻璃</button>
+            </div>
+          </div>
+          <div class="block block-divider">
             <div class="block-title">强调色</div>
             <div class="swatches">
               <button class="swatch" type="button" data-hue="30"  style="background:hsl(30 94% 68%)"  aria-label="琥珀"></button>
@@ -637,12 +829,17 @@
             <div class="block-title">亮度</div>
             <input id="brightness" class="slider" type="range" min="40" max="100" step="1" value="88" aria-label="亮度" />
           </div>
+          <label class="row">
+            <span class="row-label">氛围光晕<em>屏幕背景的柔和色光</em></span>
+            <input class="sw" type="checkbox" data-set="ambient" />
+          </label>
         </div>
       </section>
 
       <section class="section">
         <p class="group-title">屏幕</p>
         <button id="fsBtn" class="btn" type="button">切换全屏</button>
+        <button id="resetBtn" class="btn ghost" type="button">恢复默认设置</button>
         <p class="hint">
           左右滑动、点击圆点或按方向键可切换小组件页。防熄屏使用 Screen Wake Lock，
           需要 HTTPS（或 localhost）并点击页面激活；Android Chrome / Edge、iOS Safari 16.4+ 支持。
@@ -660,7 +857,7 @@
     </div>
     <div class="ov-text">
       <h1>待机显示</h1>
-      <p>iOS StandBy 风格 · 大时钟 · 小组件翻页 · 防烧屏<br />点击开始后保持屏幕常亮</p>
+      <p>iOS StandBy 风格 · 大时钟 · 14 个小组件 · 防烧屏<br />点击开始后保持屏幕常亮</p>
     </div>
     <button id="startBtn" class="start-btn" type="button">开始待机</button>
     <p class="ov-note">建议横屏并连接电源使用 · 可「添加到主屏幕」全屏打开</p>
@@ -673,24 +870,35 @@
   const $  = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-  const SKEY = 'aod:v2:settings';
+  const SKEY = 'aod:v3:settings';
+  const SKEY_OLD = 'aod:v2:settings';
   const TKEY = 'aod:v1:todos';
   const WKEY = 'aod:v1:weather';
 
   /* ================= 配置数据 ================= */
   const WIDGET_META = {
-    clock:    { name: '时钟', desc: '模拟指针表盘，含秒针' },
-    calendar: { name: '日历', desc: '当月日期，今日高亮' },
-    day:      { name: '今日', desc: '今天 / 本周 / 本月 / 今年进度' },
-    todo:     { name: '待办', desc: '可勾选、可新增的清单' },
-    weather:  { name: '天气', desc: '当前温度与今日高低温' },
-    world:    { name: '世界时钟', desc: '北京 / 纽约 / 伦敦' },
-    battery:  { name: '电池', desc: '电量圆环与充电状态' },
+    clock:     { name: '时钟',     desc: '模拟表盘，含 1–12 数字与秒针' },
+    calendar:  { name: '日历',     desc: '当月日期，今日红色圆圈' },
+    day:       { name: '今日',     desc: '今天 / 本周 / 本月 / 今年进度' },
+    todo:      { name: '待办',     desc: '可勾选、可新增的清单' },
+    weather:   { name: '天气',     desc: '当前温度与今日高低温' },
+    world:     { name: '世界时钟', desc: '北京 / 纽约 / 伦敦' },
+    battery:   { name: '电池',     desc: '电量圆环与充电状态' },
+    focus:     { name: '专注',     desc: '番茄钟：点按开始 / 暂停' },
+    sun:       { name: '日出日落', desc: '下一次日出或日落的倒计时' },
+    moon:      { name: '月相',     desc: '当前月相、亮面比例与月龄' },
+    note:      { name: '便签',     desc: '随手记：Wi-Fi、密码、清单' },
+    quote:     { name: '每日一句', desc: '点按切换，可自定义内容' },
+    countdown: { name: '倒数日',   desc: '距离目标日期还有多少天' },
+    habit:     { name: '打卡',     desc: '点按 +1，跨天自动清零' },
   };
   const WIDGET_COLOR = {
-    clock: '#5e9bff', calendar: '#ff453a', day: '#ff9f0a',
-    todo: '#ffd60a', weather: '#64d2ff', world: '#bf5af2', battery: '#30d158',
+    clock: '#5e9bff', calendar: '#ff453a', day: '#ff9f0a', todo: '#ffd60a',
+    weather: '#64d2ff', world: '#bf5af2', battery: '#30d158', focus: '#0a84ff',
+    sun: '#ff9f0a', moon: '#c7b8ff', note: '#ff6482', quote: '#64d2ff',
+    countdown: '#ff6482', habit: '#30d158',
   };
+  const WIDGET_COLOR2 = { sun: '#ffd60a', habit: '#ff9f0a', moon: '#8e8e93', focus: '#5ac8fa' };
   const WIDGET_IDS = Object.keys(WIDGET_META);
 
   const CITIES = [
@@ -712,32 +920,89 @@
     { name: '伦敦', tz: 'Europe/London' },
   ];
 
+  const MONTHS_EN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+  const WEEK_EN = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const WEEK_ZH = ['一', '二', '三', '四', '五', '六', '日'];
+
+  const QUOTES = [
+    { t: '慢慢来，比较快。', by: '谚语' },
+    { t: '把注意力放在能改变的事情上。', by: '马可·奥勒留' },
+    { t: '今天只做一件真正重要的事。', by: '' },
+    { t: '先完成，再完美。', by: '' },
+    { t: '休息也是计划的一部分。', by: '' },
+    { t: '深呼吸三次，然后再决定。', by: '' },
+    { t: '你不需要更有动力，只需要开始五分钟。', by: '' },
+    { t: '明天太阳照常升起。', by: '' },
+  ];
+
   const defaults = {
-    drift: true, breathe: true, invert: true, autoPage: true,
+    drift: true, breathe: true, invert: true, ambient: false,
     showSeconds: false, h24: true,
-    clockStyle: 'gradient', night: false,
+    clockStyle: 'gradient', clockWeight: 'thin', night: false,
+    layout: 'two', pageEvery: 20, calLang: 'en', card: 'black',
     hue: 30, brightness: 88,
     city: 'beijing',
-    widgets: { clock: true, calendar: true, day: true, todo: true, weather: true, world: true, battery: true },
-    order: ['clock', 'calendar', 'day', 'todo', 'weather', 'world', 'battery'],
+    focusMin: 25,
+    countdown: { label: '元旦', date: '', from: 0 },
+    habit: { name: '喝水', goal: 8, count: 0, day: '' },
+    note: 'Wi-Fi：\n密码：\n\n睡前清单：\n· 手机充电\n· 关灯',
+    quote: '',
+    widgets: {
+      clock: true, calendar: true, day: true, todo: true, weather: true, world: true, battery: true,
+      focus: true, sun: true, moon: true, note: true, quote: true, countdown: true, habit: true,
+    },
+    order: ['clock', 'calendar', 'focus', 'sun', 'day', 'todo', 'weather', 'moon', 'world', 'battery', 'note', 'quote', 'countdown', 'habit'],
   };
 
+  function mergeDeep(base, extra) {
+    const out = Object.assign({}, base);
+    if (extra && typeof extra === 'object') {
+      for (const k of Object.keys(extra)) {
+        const v = extra[k];
+        if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
+          out[k] = mergeDeep(base[k], v);
+        } else {
+          out[k] = v;
+        }
+      }
+    }
+    return out;
+  }
   function sanitizeOrder(arr) {
     const out = [];
-    if (Array.isArray(arr)) {
-      for (const id of arr) { if (WIDGET_IDS.indexOf(id) !== -1 && out.indexOf(id) === -1) out.push(id); }
-    }
+    const src = Array.isArray(arr) ? arr : defaults.order;
+    for (const id of src) { if (WIDGET_IDS.indexOf(id) !== -1 && out.indexOf(id) === -1) out.push(id); }
+    for (const id of defaults.order) { if (out.indexOf(id) === -1) out.push(id); }
     for (const id of WIDGET_IDS) { if (out.indexOf(id) === -1) out.push(id); }
     return out;
   }
+  function nextCountdownDate() {
+    const now = new Date();
+    let y = now.getFullYear() + 1;
+    return y + '-01-01';
+  }
+  defaults.countdown.date = nextCountdownDate();
 
   let stored = {};
-  try { stored = JSON.parse(localStorage.getItem(SKEY) || 'null') || {}; } catch (e) {}
-  let settings = Object.assign({}, defaults, stored);
-  settings.widgets = Object.assign({}, defaults.widgets, stored.widgets || {});
+  try { stored = JSON.parse(localStorage.getItem(SKEY) || 'null') || JSON.parse(localStorage.getItem(SKEY_OLD) || 'null') || {}; } catch (e) {}
+  let settings = mergeDeep(defaults, stored);
   settings.order = sanitizeOrder(stored.order);
   if (!CITIES.some(c => c.key === settings.city)) settings.city = 'beijing';
   if (['gradient', 'flip', 'solid'].indexOf(settings.clockStyle) === -1) settings.clockStyle = 'gradient';
+  if (['thin', 'regular', 'bold'].indexOf(settings.clockWeight) === -1) settings.clockWeight = 'thin';
+  if (['two', 'one'].indexOf(settings.layout) === -1) settings.layout = 'two';
+  if (['black', 'graphite', 'glass'].indexOf(settings.card) === -1) settings.card = 'black';
+  if (['en', 'zh'].indexOf(settings.calLang) === -1) settings.calLang = 'en';
+  if ([0, 10, 20, 60].indexOf(Number(settings.pageEvery)) === -1) settings.pageEvery = 20;
+  settings.pageEvery = Number(settings.pageEvery);
+  if ([15, 25, 45, 60].indexOf(Number(settings.focusMin)) === -1) settings.focusMin = 25;
+  settings.focusMin = Number(settings.focusMin);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(settings.countdown.date || ''))) settings.countdown.date = nextCountdownDate();
+  if (!settings.countdown.from) settings.countdown.from = Date.now();
+  settings.habit.goal = Math.max(1, Math.min(99, Math.round(Number(settings.habit.goal) || 8)));
+  settings.habit.count = Math.max(0, Math.min(settings.habit.goal, Math.round(Number(settings.habit.count) || 0)));
+  if (typeof settings.note !== 'string') settings.note = defaults.note;
+  if (typeof settings.quote !== 'string') settings.quote = '';
 
   let todos = [];
   try { const raw = localStorage.getItem(TKEY); if (raw) todos = JSON.parse(raw) || []; } catch (e) {}
@@ -769,23 +1034,34 @@
   const wakeText = $('#wakeText');
   const batteryEl = $('#battery');
   const fsBtn = $('#fsBtn');
+  const resetBtn = $('#resetBtn');
   const brightnessRange = $('#brightness');
   const citySelect = $('#citySelect');
   const widgetRowsEl = $('#widgetRows');
+  const cdLabelEl = $('#cdLabel');
+  const cdDateEl = $('#cdDate');
+  const hbNameEl = $('#hbName');
+  const hbGoalEl = $('#hbGoal');
+  const qtTextEl = $('#qtText');
+  const noteTextEl = $('#noteText');
 
   /* ================= 运行状态 ================= */
   let els = {};
   let started = false;
   let driftTimer = null, invTimer = null, invFlashTimer = null, pageTimer = null;
   let wakeLock = null, wakeState = 'idle', wakeRetries = 0;
-  let lastDay = '', lastMinute = '', lastDayPaint = 0;
+  let lastDay = '', lastMinute = '', lastDayPaint = 0, lastSlowPaint = 0;
   let currentPage = 0, pageCount = 0, pagerSig = '';
   let batteryInfo = null;
   let weatherInfo = (weatherCache && weatherCache.key) ? Object.assign({}, weatherCache, { stale: true }) : null;
   let flipDigits = [];
+  let quoteIdx = 0;
+  const focus = { total: settings.focusMin * 60, left: settings.focusMin * 60, running: false, endAt: 0 };
 
   const pad = n => String(n).padStart(2, '0');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clamp01 = v => Math.max(0, Math.min(1, v || 0));
+  const fmtHM = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
 
   /* ================= 小组件图标 / 天气图标 ================= */
   const HEAD_ICONS = {
@@ -796,6 +1072,13 @@
     world: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.3 3.5 5.1 3.5 8.5s-1.2 6.2-3.5 8.5c-2.3-2.3-3.5-5.1-3.5-8.5S9.7 5.8 12 3.5z"/></svg>',
     battery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7.5" width="16.5" height="9" rx="2.8"/><path d="M21.2 10.5v3"/><path d="M6.2 12h7" stroke-width="2.6"/></svg>',
     day: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>',
+    focus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l2.6 1.8"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v2.4M5.2 10.2l1.7 1.7M18.8 10.2l-1.7 1.7"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
+    note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14v10.2L14.2 19.5H5z"/><path d="M14 19.5v-4.8h4.8"/></svg>',
+    quote: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 17.5c-1.9 0-3.2-1.4-3.2-3.5 0-2.7 1.9-5 4.6-5.6l.5 1.4c-1.5.5-2.5 1.6-2.7 3 .2-.1.5-.1.8-.1 1.5 0 2.6 1.1 2.6 2.6 0 1.3-1.1 2.2-2.6 2.2zm9 0c-1.9 0-3.2-1.4-3.2-3.5 0-2.7 1.9-5 4.6-5.6l.5 1.4c-1.5.5-2.5 1.6-2.7 3 .2-.1.5-.1.8-.1 1.5 0 2.6 1.1 2.6 2.6 0 1.3-1.1 2.2-2.6 2.2z"/></svg>',
+    countdown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5h5M12 3.5v3M18 9l1.4-1.4"/><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.6l2.2 1.4"/></svg>',
+    habit: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.2s-6.6-3.9-6.6-8.6A3.7 3.7 0 0 1 12 9.3a3.7 3.7 0 0 1 6.6 2.3c0 4.7-6.6 8.6-6.6 8.6z"/></svg>',
   };
 
   function weatherIcon(kind) {
@@ -842,6 +1125,7 @@
     el.className = 'widget w-' + id;
     el.dataset.widget = id;
     el.style.setProperty('--wa', WIDGET_COLOR[id] || '#ff9f0a');
+    if (WIDGET_COLOR2[id]) el.style.setProperty('--wb', WIDGET_COLOR2[id]);
     return el;
   }
   function headEl(id, label, meta) {
@@ -849,26 +1133,32 @@
     h.innerHTML = '<span class="w-label">' + (HEAD_ICONS[id] || '') + label + '</span><span class="w-meta">' + esc(meta || '') + '</span>';
     return h;
   }
-  function ringSvg() {
+  function ringSvg(withMark) {
     return '<svg class="ring-svg" viewBox="0 0 100 100" aria-hidden="true">' +
       '<circle class="ring-bg" cx="50" cy="50" r="42"/>' +
       '<circle class="ring-fg" cx="50" cy="50" r="42" stroke-dasharray="' + RING_C.toFixed(1) + '" stroke-dashoffset="' + RING_C.toFixed(1) + '"/>' +
+      (withMark ? '<circle class="ring-mark" cx="50" cy="8" r="4.6"/>' : '') +
       '</svg>';
   }
-  function setRing(circle, frac) {
+  function setRing(circle, frac, mark) {
     if (!circle) return;
-    const f = Math.max(0, Math.min(1, frac || 0));
+    const f = clamp01(frac);
     circle.style.strokeDashoffset = (RING_C * (1 - f)).toFixed(1);
+    if (mark) {
+      const th = -Math.PI / 2 + f * 2 * Math.PI;
+      mark.setAttribute('cx', (50 + 42 * Math.cos(th)).toFixed(2));
+      mark.setAttribute('cy', (50 + 42 * Math.sin(th)).toFixed(2));
+    }
   }
 
   /* ================= 日历 ================= */
   function buildCalendarWidget() {
     const el = widgetEl('calendar');
-    const h = headEl('calendar', '日历', '');
-    els.calYear = h.querySelector('.w-meta');
-    el.appendChild(h);
-    const month = document.createElement('div'); month.className = 'cal-month';
-    el.appendChild(month); els.calMonth = month;
+    const top = document.createElement('div'); top.className = 'cal-top';
+    top.innerHTML = '<span class="cal-month"></span><span class="cal-year"></span>';
+    el.appendChild(top);
+    els.calMonth = top.querySelector('.cal-month');
+    els.calYear = top.querySelector('.cal-year');
     const grid = document.createElement('div'); grid.className = 'cal-grid';
     el.appendChild(grid); els.calGrid = grid;
     return el;
@@ -876,13 +1166,15 @@
   function renderCalendar(now) {
     if (!els.calGrid) return;
     const y = now.getFullYear(), mo = now.getMonth();
-    if (els.calYear) els.calYear.textContent = y + '年';
-    if (els.calMonth) els.calMonth.textContent = (mo + 1) + '月';
+    const en = settings.calLang === 'en';
+    if (els.calYear) els.calYear.textContent = y;
+    if (els.calMonth) els.calMonth.textContent = en ? MONTHS_EN[mo] : (mo + 1) + '月';
     const firstDay = new Date(y, mo, 1).getDay();      // 0 = 周日
     const start = (firstDay + 6) % 7;                  // 周一开始
     const days = new Date(y, mo + 1, 0).getDate();
+    const wk = en ? WEEK_EN : WEEK_ZH;
     let html = '';
-    for (const w of ['一', '二', '三', '四', '五', '六', '日']) html += '<span class="cal-week">' + w + '</span>';
+    for (let i = 0; i < 7; i++) html += '<span class="cal-week">' + wk[i] + '</span>';
     for (let i = 0; i < start; i++) html += '<span class="cal-day blank"></span>';
     for (let d = 1; d <= days; d++) html += '<span class="cal-day' + (d === now.getDate() ? ' today' : '') + '">' + d + '</span>';
     els.calGrid.innerHTML = html;
@@ -1057,7 +1349,7 @@
     els.batMeta = h.querySelector('.w-meta');
     el.appendChild(h);
     const wrap = document.createElement('div'); wrap.className = 'w-ring';
-    wrap.innerHTML = ringSvg() + '<div class="ring-center"><span class="ring-num">--%</span><span class="ring-sub">电量</span></div>';
+    wrap.innerHTML = ringSvg(false) + '<div class="ring-center"><span class="ring-num">--%</span><span class="ring-sub">电量</span></div>';
     el.appendChild(wrap);
     els.batRing = wrap.querySelector('.ring-fg');
     els.batPct = wrap.querySelector('.ring-num');
@@ -1156,29 +1448,32 @@
   /* ================= 模拟时钟 ================= */
   function buildClockWidget() {
     const el = widgetEl('clock');
-    const h = headEl('clock', '时钟', '');
-    els.clockMeta = h.querySelector('.w-meta');
-    el.appendChild(h);
     const wrap = document.createElement('div'); wrap.className = 'w-analog';
     let ticks = '';
     for (let i = 0; i < 60; i++) {
       const major = i % 5 === 0;
       const a = i * 6 * Math.PI / 180;
-      const r1 = major ? 77 : 82, r2 = 88;
+      const r1 = major ? 84 : 89, r2 = 95;
       const x1 = (100 + Math.sin(a) * r1).toFixed(1), y1 = (100 - Math.cos(a) * r1).toFixed(1);
       const x2 = (100 + Math.sin(a) * r2).toFixed(1), y2 = (100 - Math.cos(a) * r2).toFixed(1);
       ticks += '<line class="' + (major ? 'tk-major' : 'tk-minor') + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
     }
+    let nums = '';
+    for (let n = 1; n <= 12; n++) {
+      const a = n * 30 * Math.PI / 180;
+      const x = (100 + Math.sin(a) * 66).toFixed(1), y = (100 - Math.cos(a) * 66 + 7.4).toFixed(1);
+      nums += '<text class="dial-num" x="' + x + '" y="' + y + '">' + n + '</text>';
+    }
     const city = CITIES.find(c => c.key === settings.city) || CITIES[0];
     wrap.innerHTML =
       '<svg class="clock-svg" viewBox="0 0 200 200" aria-hidden="true">' +
-        ticks +
-        '<text class="dial-city" x="100" y="152" text-anchor="middle">' + esc(city.name) + '</text>' +
-        '<line class="hand hour" x1="100" y1="100" x2="100" y2="58"/>' +
-        '<line class="hand min" x1="100" y1="100" x2="100" y2="32"/>' +
-        '<line class="hand sec" x1="100" y1="114" x2="100" y2="24"/>' +
-        '<circle class="pin" cx="100" cy="100" r="4.6"/>' +
-        '<circle class="pin-dot" cx="100" cy="100" r="2"/>' +
+        ticks + nums +
+        '<text class="dial-city" x="100" y="72" text-anchor="middle">' + esc(city.name) + '</text>' +
+        '<line class="hand hour" x1="100" y1="108" x2="100" y2="56"/>' +
+        '<line class="hand min" x1="100" y1="112" x2="100" y2="30"/>' +
+        '<line class="hand sec" x1="100" y1="120" x2="100" y2="22"/>' +
+        '<circle class="pin" cx="100" cy="100" r="4.8"/>' +
+        '<circle class="pin-dot" cx="100" cy="100" r="2.1"/>' +
       '</svg>';
     el.appendChild(wrap);
     els.clockHour = wrap.querySelector('.hour');
@@ -1194,7 +1489,346 @@
     els.clockHour.setAttribute('transform', 'rotate(' + (h * 30).toFixed(2) + ' 100 100)');
     els.clockMin.setAttribute('transform', 'rotate(' + (m * 6).toFixed(2) + ' 100 100)');
     els.clockSec.setAttribute('transform', 'rotate(' + (s * 6).toFixed(2) + ' 100 100)');
-    if (els.clockMeta) els.clockMeta.textContent = hm;
+  }
+
+  /* ================= 专注计时 ================= */
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h4v15H7zM13 4.5h4v15h-4z"/></svg>';
+  const ICON_REDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7l1.9.7A5 5 0 1 0 12 7v3L7.5 6 12 2z"/></svg>';
+  function buildFocusWidget() {
+    const el = widgetEl('focus');
+    const fx = document.createElement('div'); fx.className = 'fx';
+    fx.innerHTML =
+      '<div class="fx-ring" title="点按开始 / 暂停">' + ringSvg(false) +
+        '<div class="ring-center"><span class="fx-time">25:00</span></div>' +
+      '</div>' +
+      '<button class="fx-btn" type="button"></button>';
+    el.appendChild(fx);
+    els.focusEl = el;
+    els.focusRing = fx.querySelector('.ring-fg');
+    els.focusTime = fx.querySelector('.fx-time');
+    els.focusBtn = fx.querySelector('.fx-btn');
+    const toggle = e => { e.preventDefault(); focusToggle(); };
+    fx.querySelector('.fx-ring').addEventListener('click', toggle);
+    els.focusBtn.addEventListener('click', toggle);
+    setRing(els.focusRing, 0);
+    return el;
+  }
+  function focusReset() {
+    focus.total = settings.focusMin * 60;
+    focus.left = focus.total;
+    focus.running = false;
+    renderFocus();
+  }
+  function focusToggle() {
+    if (focus.running) {
+      focus.left = Math.max(0, Math.round((focus.endAt - Date.now()) / 1000));
+      focus.running = false;
+    } else {
+      if (focus.left <= 0) { focus.total = settings.focusMin * 60; focus.left = focus.total; }
+      focus.endAt = Date.now() + focus.left * 1000;
+      focus.running = true;
+    }
+    renderFocus();
+  }
+  function focusTick() {
+    if (!focus.running) return;
+    const left = Math.max(0, Math.round((focus.endAt - Date.now()) / 1000));
+    focus.left = left;
+    if (left === 0) focus.running = false;
+    renderFocus();
+  }
+  function renderFocus() {
+    if (!els.focusTime) return;
+    const left = focus.left;
+    els.focusTime.textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+    setRing(els.focusRing, focus.total ? 1 - left / focus.total : 0);
+    if (els.focusEl) els.focusEl.classList.toggle('running', focus.running);
+    if (els.focusBtn) {
+      const done = left === 0 && !focus.running;
+      els.focusBtn.innerHTML = focus.running ? ICON_PAUSE + '暂停' : done ? ICON_REDO + '再来一次' : ICON_PLAY + '开始专注';
+    }
+  }
+
+  /* ================= 日出日落 ================= */
+  function sunTimes(date, lat, lon) {
+    const rad = Math.PI / 180;
+    const start = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const n = Math.floor((start - Date.UTC(date.getFullYear(), 0, 0)) / 86400000);
+    const L = (280.460 + 0.9856474 * n) % 360;
+    const g = (357.528 + 0.9856003 * n) % 360;
+    const lambda = L + 1.915 * Math.sin(g * rad) + 0.020 * Math.sin(2 * g * rad);
+    const eps = 23.439 - 0.0000004 * n;
+    const decl = Math.asin(Math.sin(eps * rad) * Math.sin(lambda * rad));
+    const y = Math.pow(Math.tan(eps * rad / 2), 2);
+    const e = 0.016708634 - 0.000042037 * n;
+    const EoT = 4 * (y * Math.sin(2 * L * rad) - 2 * e * Math.sin(g * rad) +
+      4 * e * y * Math.sin(g * rad) * Math.cos(2 * L * rad) -
+      0.5 * y * y * Math.sin(4 * L * rad) - 1.25 * e * e * Math.sin(2 * g * rad)) / rad;
+    const cosH = (Math.cos(90.833 * rad) - Math.sin(lat * rad) * Math.sin(decl)) / (Math.cos(lat * rad) * Math.cos(decl));
+    if (cosH > 1 || cosH < -1) return null;
+    const H = Math.acos(cosH) / rad;
+    const noon = 720 - 4 * lon - EoT;
+    return {
+      rise: new Date(start + (noon - 4 * H) * 60000),
+      set: new Date(start + (noon + 4 * H) * 60000),
+    };
+  }
+  function quadPt(t) {
+    const x = (1 - t) * (1 - t) * 14 + 2 * (1 - t) * t * 100 + t * t * 186;
+    const yy = (1 - t) * (1 - t) * 60 + 2 * (1 - t) * t * -28 + t * t * 60;
+    return [x, yy];
+  }
+  function buildSunWidget() {
+    const el = widgetEl('sun');
+    const head = document.createElement('div'); head.className = 'sun-head';
+    head.innerHTML = '<span class="sun-title"><span class="sun-what">日出</span><em class="sun-when">--</em></span>' +
+      '<span class="sun-moon">' + moonSvg(0.5) + '</span>';
+    el.appendChild(head);
+    els.sunWhat = head.querySelector('.sun-what');
+    els.sunWhen = head.querySelector('.sun-when');
+    els.sunMoon = head.querySelector('.sun-moon');
+    const arc = document.createElement('div'); arc.className = 'sun-arc';
+    arc.innerHTML =
+      '<svg viewBox="0 0 200 66" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
+        '<defs><linearGradient id="aodSunGrad" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0" style="stop-color:#5e5ce6"/><stop offset="0.55" style="stop-color:var(--wa)"/><stop offset="1" style="stop-color:#ff375f"/>' +
+        '</linearGradient></defs>' +
+        '<path class="arc-base" d="M14 60 Q100 -28 186 60"/>' +
+        '<path class="arc-prog" pathLength="100" stroke-dasharray="0 100" d="M14 60 Q100 -28 186 60"/>' +
+        '<circle class="sun-dot" cx="14" cy="60" r="5"/>' +
+      '</svg>';
+    el.appendChild(arc);
+    els.sunProg = arc.querySelector('.arc-prog');
+    els.sunDot = arc.querySelector('.sun-dot');
+    const foot = document.createElement('div'); foot.className = 'sun-foot';
+    foot.innerHTML = '<span class="sun-city"></span><span>日出 <b class="sun-rise">--:--</b> · 日落 <b class="sun-set">--:--</b></span>';
+    el.appendChild(foot);
+    els.sunCity = foot.querySelector('.sun-city');
+    els.sunRise = foot.querySelector('.sun-rise');
+    els.sunSet = foot.querySelector('.sun-set');
+    return el;
+  }
+  function fmtSpan(ms) {
+    const mins = Math.max(0, Math.round(ms / 60000));
+    const h = Math.floor(mins / 60), m = mins % 60;
+    if (h && m) return h + ' 小时 ' + m + ' 分后';
+    if (h) return h + ' 小时后';
+    return m + ' 分钟后';
+  }
+  function renderSun() {
+    if (!els.sunProg) return;
+    const city = CITIES.find(c => c.key === settings.city) || CITIES[0];
+    const now = new Date();
+    let st = sunTimes(now, city.lat, city.lon);
+    if (!st) {
+      els.sunWhat.textContent = '极昼 / 极夜';
+      els.sunWhen.textContent = '今天没有日出日落';
+      els.sunCity.textContent = city.name;
+      return;
+    }
+    els.sunCity.textContent = city.name;
+    els.sunRise.textContent = fmtHM(st.rise);
+    els.sunSet.textContent = fmtHM(st.set);
+    let what, when, f;
+    if (now < st.rise) {
+      what = '日出'; when = fmtSpan(st.rise - now); f = 0;
+    } else if (now < st.set) {
+      what = '日落'; when = fmtSpan(st.set - now);
+      f = clamp01((now - st.rise) / (st.set - st.rise));
+    } else {
+      const tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const st2 = sunTimes(tmr, city.lat, city.lon);
+      what = '日出';
+      when = st2 ? fmtSpan(st2.rise - now) : '--';
+      f = 1;
+    }
+    els.sunWhat.textContent = what;
+    els.sunWhen.textContent = when;
+    els.sunProg.setAttribute('stroke-dasharray', (f * 100).toFixed(1) + ' 100');
+    const p = quadPt(f);
+    els.sunDot.setAttribute('cx', p[0].toFixed(1));
+    els.sunDot.setAttribute('cy', p[1].toFixed(1));
+    els.sunDot.classList.toggle('off', !(now >= st.rise && now < st.set));
+    if (els.sunMoon) els.sunMoon.innerHTML = moonSvg(moonInfo(now).p);
+  }
+
+  /* ================= 月相 ================= */
+  const SYNODIC = 29.530588853;
+  function moonInfo(d) {
+    const known = Date.UTC(2000, 0, 6, 18, 14, 0);
+    let p = ((d.getTime() - known) / 86400000 / SYNODIC) % 1;
+    if (p < 0) p += 1;
+    const illum = (1 - Math.cos(2 * Math.PI * p)) / 2;
+    const names = ['新月', '蛾眉月', '上弦月', '盈凸月', '满月', '亏凸月', '下弦月', '残月'];
+    const idx = Math.floor(((p + 1 / 16) % 1) * 8);
+    return { p, illum, name: names[idx], age: p * SYNODIC, toFull: ((0.5 - p + 1) % 1) * SYNODIC, toNew: ((1 - p) % 1) * SYNODIC };
+  }
+  function moonSvg(p) {
+    const r = 42, cx = 50, cy = 50;
+    const cosv = Math.cos(2 * Math.PI * p);
+    const rx = (Math.abs(cosv) * r).toFixed(2);
+    let lit = '';
+    if (p <= 0.02 || p >= 0.98) lit = '';
+    else if (Math.abs(p - 0.5) < 0.02) lit = '<circle class="moon-lit" cx="50" cy="50" r="' + r + '"/>';
+    else if (p < 0.5) lit = '<path class="moon-lit" d="M ' + cx + ' ' + (cy - r) + ' A ' + r + ' ' + r + ' 0 0 1 ' + cx + ' ' + (cy + r) + ' A ' + rx + ' ' + r + ' 0 0 ' + (cosv > 0 ? 0 : 1) + ' ' + cx + ' ' + (cy - r) + ' Z"/>';
+    else lit = '<path class="moon-lit" d="M ' + cx + ' ' + (cy - r) + ' A ' + r + ' ' + r + ' 0 0 0 ' + cx + ' ' + (cy + r) + ' A ' + rx + ' ' + r + ' 0 0 ' + (cosv > 0 ? 1 : 0) + ' ' + cx + ' ' + (cy - r) + ' Z"/>';
+    return '<svg class="moon-svg" viewBox="0 0 100 100" aria-hidden="true">' +
+      '<circle class="moon-dark" cx="50" cy="50" r="' + r + '"/>' + lit +
+      '<circle class="moon-crater" cx="38" cy="36" r="7"/><circle class="moon-crater" cx="58" cy="30" r="4.4"/>' +
+      '<circle class="moon-crater" cx="63" cy="56" r="8.5"/><circle class="moon-crater" cx="42" cy="64" r="5"/>' +
+      '<circle class="moon-crater" cx="30" cy="52" r="3.2"/>' +
+      '</svg>';
+  }
+  function buildMoonWidget() {
+    const el = widgetEl('moon');
+    const wrap = document.createElement('div'); wrap.className = 'moon-wrap';
+    el.appendChild(wrap); els.moonWrap = wrap;
+    const info = document.createElement('div'); info.className = 'moon-info';
+    info.innerHTML = '<span class="moon-name"></span><span class="moon-pct"></span>';
+    el.appendChild(info);
+    els.moonName = info.querySelector('.moon-name');
+    els.moonPct = info.querySelector('.moon-pct');
+    const foot = document.createElement('div'); foot.className = 'w-foot';
+    el.appendChild(foot); els.moonFoot = foot;
+    return el;
+  }
+  function renderMoon() {
+    if (!els.moonWrap) return;
+    const m = moonInfo(new Date());
+    els.moonWrap.innerHTML = moonSvg(m.p);
+    els.moonName.textContent = m.name;
+    els.moonPct.textContent = '亮面 ' + Math.round(m.illum * 100) + '%';
+    const next = m.toFull <= m.toNew ? { n: '满月', d: m.toFull } : { n: '新月', d: m.toNew };
+    els.moonFoot.textContent = '月龄 ' + m.age.toFixed(1) + ' 天 · ' + Math.max(0, Math.round(next.d)) + ' 天后' + next.n;
+  }
+
+  /* ================= 便签 ================= */
+  function buildNoteWidget() {
+    const el = widgetEl('note');
+    const h = headEl('note', '便签', '点此编辑');
+    el.appendChild(h);
+    els.noteMeta = h.querySelector('.w-meta');
+    const ta = document.createElement('textarea');
+    ta.className = 'note-area'; ta.maxLength = 400; ta.spellcheck = false;
+    ta.placeholder = 'Wi-Fi、密码、电话、睡前清单…';
+    ta.setAttribute('aria-label', '便签内容');
+    ta.value = settings.note;
+    el.appendChild(ta);
+    els.noteArea = ta;
+    let t = null;
+    ta.addEventListener('input', () => {
+      settings.note = ta.value;
+      clearTimeout(t);
+      t = setTimeout(() => { saveSettings(); if (noteTextEl && noteTextEl.value !== settings.note) noteTextEl.value = settings.note; }, 400);
+    });
+    ta.addEventListener('focus', () => { if (els.noteMeta) els.noteMeta.textContent = '编辑中'; });
+    ta.addEventListener('blur', () => { if (els.noteMeta) els.noteMeta.textContent = '点此编辑'; });
+    return el;
+  }
+
+  /* ================= 每日一句 ================= */
+  function quoteList() {
+    const custom = (settings.quote || '').trim();
+    return custom ? [{ t: custom, by: '' }] : QUOTES;
+  }
+  function buildQuoteWidget() {
+    const el = widgetEl('quote');
+    const box = document.createElement('div'); box.className = 'qt';
+    box.innerHTML = '<span class="qt-mark">“</span><p class="qt-text"></p><span class="qt-by"></span>';
+    el.appendChild(box);
+    els.qtText = box.querySelector('.qt-text');
+    els.qtBy = box.querySelector('.qt-by');
+    box.addEventListener('click', () => {
+      const list = quoteList();
+      if (list.length < 2) return;
+      quoteIdx = (quoteIdx + 1) % list.length;
+      renderQuote();
+    });
+    return el;
+  }
+  function renderQuote() {
+    if (!els.qtText) return;
+    const list = quoteList();
+    if (quoteIdx >= list.length) quoteIdx = 0;
+    const q = list[quoteIdx];
+    els.qtText.textContent = q.t;
+    els.qtBy.textContent = q.by ? '— ' + q.by : (list.length > 1 ? '点按切换' : '');
+  }
+
+  /* ================= 倒数日 ================= */
+  function buildCountdownWidget() {
+    const el = widgetEl('countdown');
+    const h = headEl('countdown', '倒数日', '');
+    els.cdMeta = h.querySelector('.w-meta');
+    els.cdLabelHead = h.querySelector('.w-label');
+    el.appendChild(h);
+    const body = document.createElement('div'); body.className = 'cd-body';
+    body.innerHTML = '<span class="cd-num">--</span><span class="cd-unit"></span>';
+    el.appendChild(body);
+    els.cdNum = body.querySelector('.cd-num');
+    els.cdUnit = body.querySelector('.cd-unit');
+    const bar = document.createElement('div'); bar.className = 'cd-bar';
+    bar.innerHTML = '<i style="width:0%"></i>';
+    el.appendChild(bar);
+    els.cdBar = bar.querySelector('i');
+    return el;
+  }
+  function renderCountdown() {
+    if (!els.cdNum) return;
+    const label = (settings.countdown.label || '倒数日').trim() || '倒数日';
+    if (els.cdLabelHead) els.cdLabelHead.innerHTML = (HEAD_ICONS.countdown || '') + esc(label);
+    const parts = String(settings.countdown.date).split('-').map(Number);
+    const target = new Date(parts[0], parts[1] - 1, parts[2]);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const tms = target.getTime();
+    if (isNaN(tms)) { els.cdNum.textContent = '--'; els.cdUnit.textContent = ''; return; }
+    const days = Math.round((tms - today) / 86400000);
+    els.cdNum.textContent = String(Math.abs(days));
+    els.cdUnit.textContent = days > 0 ? '天后' : days === 0 ? '就是今天' : '天前';
+    if (els.cdMeta) els.cdMeta.textContent = (parts[1]) + '月' + parts[2] + '日';
+    const from = Math.min(settings.countdown.from || tms, tms);
+    const frac = tms > from ? clamp01((now.getTime() - from) / (tms - from)) : 1;
+    if (els.cdBar) els.cdBar.style.width = Math.round(frac * 100) + '%';
+  }
+
+  /* ================= 打卡 ================= */
+  function habitDayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function buildHabitWidget() {
+    const el = widgetEl('habit');
+    const wrap = document.createElement('div'); wrap.className = 'w-ring';
+    wrap.innerHTML = ringSvg(true) + '<div class="ring-center"><span class="ring-ico">' + (HEAD_ICONS.habit || '') + '</span></div>';
+    el.appendChild(wrap);
+    els.habitRing = wrap.querySelector('.ring-fg');
+    els.habitMark = wrap.querySelector('.ring-mark');
+    const foot = document.createElement('div'); foot.className = 'habit-foot';
+    foot.innerHTML = '<span class="habit-name"></span><span class="habit-count"></span>';
+    el.appendChild(foot);
+    els.habitName = foot.querySelector('.habit-name');
+    els.habitCount = foot.querySelector('.habit-count');
+    const tip = document.createElement('div'); tip.className = 'habit-tip'; tip.textContent = '点按 +1';
+    el.appendChild(tip);
+    el.addEventListener('click', () => {
+      const k = habitDayKey();
+      if (settings.habit.day !== k) { settings.habit.day = k; settings.habit.count = 0; }
+      settings.habit.count = settings.habit.count >= settings.habit.goal ? 0 : settings.habit.count + 1;
+      saveSettings();
+      renderHabit();
+    });
+    return el;
+  }
+  function renderHabit() {
+    if (!els.habitRing) return;
+    const k = habitDayKey();
+    if (settings.habit.day !== k) { settings.habit.day = k; settings.habit.count = 0; saveSettings(); }
+    const g = settings.habit.goal, c = settings.habit.count;
+    setRing(els.habitRing, g ? c / g : 0, els.habitMark);
+    if (els.habitName) els.habitName.textContent = (settings.habit.name || '打卡').trim() || '打卡';
+    if (els.habitCount) els.habitCount.textContent = c + ' / ' + g;
   }
 
   const BUILDERS = {
@@ -1205,11 +1839,19 @@
     world: buildWorldWidget,
     battery: buildBatteryWidget,
     day: buildDayWidget,
+    focus: buildFocusWidget,
+    sun: buildSunWidget,
+    moon: buildMoonWidget,
+    note: buildNoteWidget,
+    quote: buildQuoteWidget,
+    countdown: buildCountdownWidget,
+    habit: buildHabitWidget,
   };
 
   /* ================= 翻页 ================= */
   const activeWidgetIds = () => settings.order.filter(id => settings.widgets[id]);
-  const activeSig = () => JSON.stringify([activeWidgetIds(), settings.city]);
+  const perPage = () => (settings.layout === 'one' ? 1 : 2);
+  const activeSig = () => JSON.stringify([activeWidgetIds(), settings.city, settings.layout]);
 
   function updateDots() {
     $$('.pg-dot', dotsEl).forEach((d, i) => d.classList.toggle('active', i === currentPage));
@@ -1225,8 +1867,8 @@
   function applyAutoPage() {
     clearInterval(pageTimer);
     pageTimer = null;
-    if (started && settings.autoPage && pageCount > 1) {
-      pageTimer = setInterval(() => { goPage(currentPage + 1); }, 20000);
+    if (started && settings.pageEvery > 0 && pageCount > 1) {
+      pageTimer = setInterval(() => { goPage(currentPage + 1); }, settings.pageEvery * 1000);
     }
   }
   pagerEl.addEventListener('scroll', () => {
@@ -1244,11 +1886,12 @@
     els = {};
     pagerEl.innerHTML = '';
     const act = activeWidgetIds();
+    const per = perPage();
     deckEl.classList.toggle('empty', act.length === 0);
-    pageCount = Math.max(1, Math.ceil(act.length / 2));
+    pageCount = Math.max(1, Math.ceil(act.length / per));
     for (let i = 0; i < pageCount; i++) {
       const pg = document.createElement('div'); pg.className = 'page';
-      act.slice(i * 2, i * 2 + 2).forEach(id => {
+      act.slice(i * per, i * per + per).forEach(id => {
         const b = BUILDERS[id];
         if (b) pg.appendChild(b());
       });
@@ -1274,6 +1917,12 @@
     updateWorld();
     renderBattery();
     updateDay(true);
+    renderFocus();
+    renderSun();
+    renderMoon();
+    renderQuote();
+    renderCountdown();
+    renderHabit();
     if (!weatherInfo || weatherInfo.key !== settings.city || weatherInfo.stale) loadWeather();
     applyAutoPage();
   }
@@ -1317,13 +1966,18 @@
     applySettings();
   });
 
-  $$('.seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      settings.clockStyle = btn.dataset.style;
-      saveSettings();
-      applySettings();
+  function bindSeg(attr, apply) {
+    $$('.seg-btn[data-' + attr + ']').forEach(btn => {
+      btn.addEventListener('click', () => { apply(btn.dataset[attr]); saveSettings(); applySettings(); });
     });
-  });
+  }
+  bindSeg('style',  v => { settings.clockStyle = v; });
+  bindSeg('weight', v => { settings.clockWeight = v; });
+  bindSeg('layout', v => { settings.layout = v; });
+  bindSeg('card',   v => { settings.card = v; });
+  bindSeg('cal',    v => { settings.calLang = v; });
+  bindSeg('page',   v => { settings.pageEvery = Number(v); });
+  bindSeg('focus',  v => { settings.focusMin = Number(v); focusReset(); });
 
   citySelect.innerHTML = CITIES.map(c => '<option value="' + c.key + '">' + c.name + '</option>').join('');
   citySelect.addEventListener('change', () => {
@@ -1334,6 +1988,45 @@
     applySettings();
   });
 
+  function syncFields() {
+    if (document.activeElement !== cdLabelEl) cdLabelEl.value = settings.countdown.label || '';
+    if (document.activeElement !== cdDateEl) cdDateEl.value = settings.countdown.date || '';
+    if (document.activeElement !== hbNameEl) hbNameEl.value = settings.habit.name || '';
+    if (document.activeElement !== hbGoalEl) hbGoalEl.value = settings.habit.goal;
+    if (document.activeElement !== qtTextEl) qtTextEl.value = settings.quote || '';
+    if (document.activeElement !== noteTextEl) noteTextEl.value = settings.note || '';
+  }
+  cdLabelEl.addEventListener('input', () => { settings.countdown.label = cdLabelEl.value; saveSettings(); renderCountdown(); });
+  cdDateEl.addEventListener('change', () => {
+    if (!cdDateEl.value) return;
+    settings.countdown.date = cdDateEl.value;
+    settings.countdown.from = Date.now();
+    saveSettings(); renderCountdown();
+  });
+  hbNameEl.addEventListener('input', () => { settings.habit.name = hbNameEl.value; saveSettings(); renderHabit(); });
+  hbGoalEl.addEventListener('input', () => {
+    const v = Math.max(1, Math.min(99, Math.round(Number(hbGoalEl.value) || 1)));
+    settings.habit.goal = v;
+    if (settings.habit.count > v) settings.habit.count = v;
+    saveSettings(); renderHabit();
+  });
+  qtTextEl.addEventListener('input', () => { settings.quote = qtTextEl.value; quoteIdx = 0; saveSettings(); renderQuote(); });
+  let noteFieldTimer = null;
+  noteTextEl.addEventListener('input', () => {
+    settings.note = noteTextEl.value;
+    if (els.noteArea && els.noteArea.value !== settings.note) els.noteArea.value = settings.note;
+    clearTimeout(noteFieldTimer);
+    noteFieldTimer = setTimeout(saveSettings, 400);
+  });
+
+  function segSync(attr, value) {
+    $$('.seg-btn[data-' + attr + ']').forEach(el => {
+      const on = String(el.dataset[attr]) === String(value);
+      el.classList.toggle('active', on);
+      el.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+
   function applySettings() {
     const rootStyle = document.documentElement.style;
     rootStyle.setProperty('--accent-hue', String(settings.hue));
@@ -1342,7 +2035,11 @@
     document.body.style.setProperty('--base-op', (settings.brightness / 100).toFixed(2));
 
     document.body.classList.toggle('night', !!settings.night);
+    document.body.classList.toggle('no-ambient', !settings.ambient);
     document.body.dataset.clock = settings.clockStyle;
+    document.body.dataset.weight = settings.clockWeight;
+    document.body.dataset.layout = settings.layout;
+    document.body.dataset.card = settings.card;
 
     secEl.style.display = settings.showSeconds ? '' : 'none';
     ampmEl.style.display = settings.h24 ? 'none' : '';
@@ -1351,18 +2048,27 @@
     stage.classList.toggle('breathe', !!settings.breathe);
 
     $$('.sw[data-set]').forEach(el => { el.checked = !!settings[el.dataset.set]; });
-    $$('.seg-btn').forEach(el => {
-      const on = el.dataset.style === settings.clockStyle;
-      el.classList.toggle('active', on);
-      el.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
+    segSync('style', settings.clockStyle);
+    segSync('weight', settings.clockWeight);
+    segSync('layout', settings.layout);
+    segSync('card', settings.card);
+    segSync('cal', settings.calLang);
+    segSync('page', settings.pageEvery);
+    segSync('focus', settings.focusMin);
     $$('.swatch').forEach(el => { el.classList.toggle('active', Number(el.dataset.hue) === Number(settings.hue)); });
     brightnessRange.value = settings.brightness;
     citySelect.value = settings.city;
+    syncFields();
 
     renderWidgetManager();
 
     if (activeSig() !== pagerSig) rebuildPager();
+    else {
+      renderCalendar(new Date());
+      renderSun();
+      renderCountdown();
+      renderHabit();
+    }
 
     if (started) {
       applyDrift();
@@ -1462,6 +2168,18 @@
       else await document.documentElement.requestFullscreen();
     } catch (e) {}
   });
+  resetBtn.addEventListener('click', () => {
+    const keepNote = settings.note;
+    settings = mergeDeep(defaults, {});
+    settings.order = defaults.order.slice();
+    settings.note = keepNote;
+    settings.countdown.date = nextCountdownDate();
+    settings.countdown.from = Date.now();
+    quoteIdx = 0;
+    focusReset();
+    saveSettings();
+    applySettings();
+  });
 
   /* ================= 面板开关 & 控件 ================= */
   function openPanel() {
@@ -1534,13 +2252,24 @@
     }
     if (secEl.textContent !== pad(s)) secEl.textContent = pad(s);
     if (ampmEl.textContent !== suffix) ampmEl.textContent = suffix;
-    updateClock(now, hm + (suffix ? ' ' + suffix : ''));
+    updateClock(now);
+
+    focusTick();
 
     const minKey = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate() + ' ' + now.getHours() + ':' + now.getMinutes();
-    if (minKey !== lastMinute) { lastMinute = minKey; updateWorld(); }
+    if (minKey !== lastMinute) {
+      lastMinute = minKey;
+      updateWorld();
+      renderMoon();
+      renderCountdown();
+      renderHabit();
+    }
 
     const dayKey = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate();
     if (dayKey !== lastDay) { lastDay = dayKey; renderDate(now); renderCalendar(now); }
+
+    const t = Date.now();
+    if (t - lastSlowPaint > 30000) { lastSlowPaint = t; renderSun(); }
 
     updateDay(false);
   }
