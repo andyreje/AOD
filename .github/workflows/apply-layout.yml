@@ -1,0 +1,244 @@
+name: Apply elastic layout patch
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apply-layout.yml'
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply layout patch
+        run: |
+          cat > /tmp/layout.patch <<'PATCH_EOF'
+diff --git a/index.html b/index.html
+index c6f7a85..4a301c7 100644
+--- a/index.html
++++ b/index.html
+@@ -251,7 +251,8 @@
+   .flip-colon i { display: block; width: .11em; height: .11em; border-radius: 50%; background: var(--accent); }
+ 
+   /* ---------- 小组件翻页区 ---------- */
+-  .deck { flex: none; width: 100%; max-width: 860px; display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1vh, 9px); }
++  /* 弹性布局：最大宽度/间距由 JS 按屏幕计算，CSS 保留兜底值 */
++  .deck { flex: none; width: 100%; max-width: min(100%, var(--deck-max, 860px)); display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1vh, 9px); }
+   .deck.empty { display: none; }
+   .pager {
+     width: 100%; display: flex; overflow-x: auto; overflow-y: hidden;
+@@ -262,7 +263,7 @@
+   .page {
+     flex: 0 0 100%; scroll-snap-align: center;
+     display: flex; align-items: center; justify-content: center;
+-    gap: clamp(10px, 2vw, 26px); padding: 1px 0;
++    flex-wrap: nowrap; gap: var(--deck-gap, clamp(10px, 2vw, 26px)); padding: 1px 0;
+   }
+   .dots { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 14px; }
+   .pg-dot { position: relative; width: 20px; height: 14px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+@@ -276,8 +277,8 @@
+   /* ---------- 方形小组件（容器查询单位随尺寸缩放） ---------- */
+   .widget {
+     container-type: size;
+-    position: relative; flex: none;
+-    width: var(--widget-size); aspect-ratio: 1 / 1;
++    position: relative; flex: none; min-width: 0;
++    width: var(--widget-size); max-width: 100%; aspect-ratio: 1 / 1;
+     display: flex; flex-direction: column; gap: 6px;
+     padding: 13px; border-radius: 26px;
+     overflow: hidden;
+@@ -498,6 +499,16 @@
+     .widget { padding: 10px; border-radius: 20px; gap: 4px; }
+     .dots { min-height: 12px; }
+   }
++  /* 极矮屏（手机横屏带地址栏 / 分屏）：进一步压缩时钟，把高度让给卡片 */
++  @media (max-height: 360px) {
++    .core { gap: 5px; }
++    .date-pill { font-size: 10px; padding: 2px 10px 3px; margin-bottom: 3px; }
++    .clock { font-size: clamp(42px, min(22vw, 26vh), 110px); }
++    .flip-row { font-size: clamp(38px, min(20vw, 25vh), 100px); }
++    .deck { gap: 3px; }
++    .widget { padding: 8px; border-radius: 16px; gap: 3px; }
++    .dots { min-height: 10px; }
++  }
+ 
+   /* ---------- 设置面板（iOS 分组列表风格） ---------- */
+   #panel {
+@@ -736,8 +747,9 @@
+         <p class="group-title">小组件</p>
+         <div class="group">
+           <div class="block">
+-            <div class="block-title">布局</div>
++            <div class="block-title">布局 · 自适应屏幕</div>
+             <div class="seg" role="tablist" aria-label="小组件布局">
++              <button class="seg-btn" type="button" role="tab" data-layout="auto">自适应</button>
+               <button class="seg-btn" type="button" role="tab" data-layout="two">双栏</button>
+               <button class="seg-btn" type="button" role="tab" data-layout="one">单栏大卡</button>
+             </div>
+@@ -939,7 +951,7 @@
+     drift: true, breathe: true, invert: true, ambient: false,
+     showSeconds: false, h24: true,
+     clockStyle: 'gradient', clockWeight: 'thin', night: false,
+-    layout: 'two', pageEvery: 20, calLang: 'en', card: 'black',
++    layout: 'auto', pageEvery: 20, calLang: 'en', card: 'black',
+     hue: 30, brightness: 88,
+     city: 'beijing',
+     focusMin: 25,
+@@ -990,7 +1002,14 @@
+   if (!CITIES.some(c => c.key === settings.city)) settings.city = 'beijing';
+   if (['gradient', 'flip', 'solid'].indexOf(settings.clockStyle) === -1) settings.clockStyle = 'gradient';
+   if (['thin', 'regular', 'bold'].indexOf(settings.clockWeight) === -1) settings.clockWeight = 'thin';
+-  if (['two', 'one'].indexOf(settings.layout) === -1) settings.layout = 'two';
++  // 旧版默认值 two 一次性迁移到新的自适应模式，用户之后仍可手动切回双栏
++  let layoutMigrated = false;
++  try { layoutMigrated = localStorage.getItem('aod:v3:layout-migrated') === '1'; } catch (e) {}
++  if (!layoutMigrated) {
++    if (!stored.layout || stored.layout === 'two') settings.layout = 'auto';
++    try { localStorage.setItem('aod:v3:layout-migrated', '1'); } catch (e) {}
++  }
++  if (['auto', 'two', 'one'].indexOf(settings.layout) === -1) settings.layout = 'auto';
+   if (['black', 'graphite', 'glass'].indexOf(settings.card) === -1) settings.card = 'black';
+   if (['en', 'zh'].indexOf(settings.calLang) === -1) settings.calLang = 'en';
+   if ([0, 10, 20, 60].indexOf(Number(settings.pageEvery)) === -1) settings.pageEvery = 20;
+@@ -1015,6 +1034,8 @@
+ 
+   /* ================= 静态 DOM ================= */
+   const stage = $('#stage');
++  const coreEl = $('.core');
++  const clockBlockEl = $('.clock-block');
+   const clockEl = $('#clock');
+   const flipEl = $('#flipClock');
+   const clockSideEl = $('#clockSide');
+@@ -1848,10 +1869,60 @@
+     habit: buildHabitWidget,
+   };
+ 
+-  /* ================= 翻页 ================= */
++  /* ================= 弹性布局 + 翻页 ================= */
++  let fitCols = 0;
++  let currentPer = 2;
+   const activeWidgetIds = () => settings.order.filter(id => settings.widgets[id]);
+-  const perPage = () => (settings.layout === 'one' ? 1 : 2);
+-  const activeSig = () => JSON.stringify([activeWidgetIds(), settings.city, settings.layout]);
++  const effectiveCols = () => settings.layout === 'auto' ? Math.max(1, fitCols || 2) : (settings.layout === 'one' ? 1 : 2);
++  const perPage = effectiveCols;
++  const activeSig = () => JSON.stringify([activeWidgetIds(), settings.city, settings.layout, effectiveCols()]);
++
++  // 按视口宽高实时计算每页列数与卡片边长：窄屏 1 列大卡 → 平板 3 列 → 宽屏 4 列
++  function computeFit() {
++    const vw = window.innerWidth || 1024;
++    let padX = 40;
++    try {
++      const s = getComputedStyle(stage);
++      padX = (parseFloat(s.paddingLeft) || 0) + (parseFloat(s.paddingRight) || 0);
++    } catch (e) {}
++    const hSpace = Math.max(160, vw - padX - 6);
++    let coreGap = 12, deckGap = 8, coreH = (window.innerHeight || 768) - 80;
++    try { coreGap = parseFloat(getComputedStyle(coreEl).rowGap) || 12; } catch (e) {}
++    try { deckGap = parseFloat(getComputedStyle(deckEl).rowGap) || 8; } catch (e) {}
++    if (coreEl) coreH = coreEl.clientHeight || coreH;
++    const clockH = clockBlockEl ? clockBlockEl.getBoundingClientRect().height : 150;
++    const dotsH = dotsEl.getBoundingClientRect().height || 14;
++    const vSpace = Math.max(112, coreH - clockH - coreGap - deckGap - dotsH - 8);
++    const gap = Math.max(8, Math.min(20, Math.round(vw * 0.012)));
++    let cols;
++    if (settings.layout === 'one') cols = 1;
++    else if (settings.layout === 'two') cols = 2;
++    else {
++      const minCard = vw < 520 ? 230 : vw < 900 ? 185 : 205;
++      cols = Math.max(1, Math.min(4, Math.floor((hSpace + gap) / (minCard + gap))));
++    }
++    const maxCard = cols === 1 ? 520 : 420;
++    const size = Math.floor(Math.max(112, Math.min(vSpace, (hSpace - gap * (cols - 1)) / cols, maxCard)));
++    const deckMax = cols === 1 ? 560 : cols === 2 ? 880 : cols === 3 ? 1260 : 1680;
++    return { cols, size, gap, deckMax };
++  }
++
++  function applyFit(keepPage) {
++    const f = computeFit();
++    document.body.style.setProperty('--widget-size', f.size + 'px');
++    document.body.style.setProperty('--deck-gap', f.gap + 'px');
++    document.body.style.setProperty('--deck-max', f.deckMax + 'px');
++    const changed = f.cols !== fitCols;
++    const oldPer = currentPer;
++    fitCols = f.cols;
++    if (changed && keepPage) {
++      const keepId = activeWidgetIds()[currentPage * oldPer];
++      rebuildPager();
++      const idx = activeWidgetIds().indexOf(keepId);
++      if (idx > 0) goPage(Math.floor(idx / perPage()), true);
++    }
++    return changed;
++  }
+ 
+   function updateDots() {
+     $$('.pg-dot', dotsEl).forEach((d, i) => d.classList.toggle('active', i === currentPage));
+@@ -1877,8 +1948,13 @@
+     const i = Math.max(0, Math.min(pageCount - 1, Math.round(pagerEl.scrollLeft / w)));
+     if (i !== currentPage) { currentPage = i; updateDots(); }
+   }, { passive: true });
++  let fitRAF = 0;
+   window.addEventListener('resize', () => {
+-    if (pageCount > 1 && pagerEl.clientWidth) pagerEl.scrollLeft = currentPage * pagerEl.clientWidth;
++    cancelAnimationFrame(fitRAF);
++    fitRAF = requestAnimationFrame(() => {
++      applyFit(true);
++      if (pageCount > 1 && pagerEl.clientWidth) pagerEl.scrollLeft = currentPage * pagerEl.clientWidth;
++    });
+   });
+ 
+   function rebuildPager() {
+@@ -1887,6 +1963,7 @@
+     pagerEl.innerHTML = '';
+     const act = activeWidgetIds();
+     const per = perPage();
++    currentPer = per;
+     deckEl.classList.toggle('empty', act.length === 0);
+     pageCount = Math.max(1, Math.ceil(act.length / per));
+     for (let i = 0; i < pageCount; i++) {
+@@ -2062,6 +2139,7 @@
+ 
+     renderWidgetManager();
+ 
++    applyFit();
+     if (activeSig() !== pagerSig) rebuildPager();
+     else {
+       renderCalendar(new Date());
+
+diff --git a/README.md b/README.md
+index 95414a5..595604f 100644
+--- a/README.md
++++ b/README.md
+@@ -6,7 +6,7 @@ iOS StandBy 风格的单页待机显示工具，纯静态单文件（`index.html
+ 
+ ## 界面与功能
+ 
+-- **StandBy 主屏**：上方日期胶囊 + 超大时钟，下方 2 列纯黑方形小组件，左右滑动翻页
++- **StandBy 主屏**：上方日期胶囊 + 超大时钟，下方纯黑方形小组件，左右滑动翻页；每页列数与卡片大小按屏幕宽高自动计算
+ - **时钟样式**：渐变（暖色渐变 + 光晕）/ 翻页（flip tiles）/ 纯白；字重可选细 / 常规 / 粗；支持 12/24 小时制、可选秒
+ - **14 个小组件（可在设置中逐个开关、↑↓ 排序）**：
+   - 时钟：Apple 表盘风格模拟时钟（1–12 数字、外圈刻度、橙色秒针）
+@@ -23,7 +23,8 @@ iOS StandBy 风格的单页待机显示工具，纯静态单文件（`index.html
+   - 每日一句：点按切换，内置 8 句，也可自定义
+   - 倒数日：自定义名称与目标日期，显示剩余天数与进度条
+   - 打卡：点按 +1，跨天自动清零，可自定义名称与目标次数
+-- **布局**：双栏（每页 2 个）/ 单栏大卡（每页 1 个）；翻页间隔 关 / 10 / 20 / 60 秒
++- **弹性布局**：默认「自适应」——按视口宽高与可用空间实时决定每页 1–4 列（手机竖屏 1 列大卡、手机横屏/平板 3–4 列、桌面 4 列），窗口缩放或旋转屏幕时自动重排并保留当前页面；也可手动固定为双栏 / 单栏大卡
++- **翻页间隔**：关 / 10 / 20 / 60 秒
+ - **翻页方式**：滑动 / 点击页点 / 方向键
+ - **防烧屏**：像素微移、亮度呼吸、定期反色、自动翻页；另有「夜间红色」单色模式（低光护眼、降低残影）
+ - **防熄屏**：Screen Wake Lock，点击「开始待机」后保持屏幕常亮（需 HTTPS 或 localhost；iOS Safari 16.4+、Android Chrome / Edge 等）
+PATCH_EOF
+          if git apply --check /tmp/layout.patch 2>/dev/null; then
+            git apply /tmp/layout.patch
+          else
+            echo "Patch already applied or not applicable; skipping."
+          fi
+          git config user.name "WorkBuddy"
+          git config user.email "workbuddy@users.noreply.github.com"
+          git add index.html README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Elastic responsive layout: auto columns 1-4, resize reflow"
+            git push
+          fi
