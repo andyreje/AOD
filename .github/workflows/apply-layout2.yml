@@ -15,8 +15,8 @@ jobs:
         run: |
           awk '/<<.PATCH_EOF./{flag=1;next} /^PATCH_EOF$/{flag=0} flag' .github/workflows/apply-layout.yml | sed 's/^          //' > /tmp/layout.patch
           echo "patch lines: $(wc -l < /tmp/layout.patch)"
-          if git apply --check /tmp/layout.patch 2>/dev/null; then
-            git apply /tmp/layout.patch
+          if git apply --check --ignore-whitespace /tmp/layout.patch 2>/dev/null; then
+            git apply --ignore-whitespace /tmp/layout.patch
           else
             echo "Patch already applied or not applicable; skipping."
           fi
