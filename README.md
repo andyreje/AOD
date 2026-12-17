@@ -2,7 +2,7 @@
 
 防烧屏的单页待机显示工具，纯静态单文件（`index.html`），无任何依赖。
 
-在线体验：<https://andyreje.github.io/aod/>
+在线体验：<https://andyreje.github.io/AOD/>
 
 ## 功能
 
